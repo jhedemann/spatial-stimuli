@@ -1,0 +1,108 @@
+"""
+Defines the Scene class and useful methods surrounding it.
+"""
+
+from dataclasses import dataclass, field
+from pathlib import Path
+from mathutils import Vector
+import numpy as np
+import bpy
+import bmesh
+
+from grid import GridFrame, GridSpace
+from entity import Object
+
+class Scene:
+    """
+    Represents the full 3D scene of grid and objects in Blender.
+
+    Attributes:
+    frame = GridFrame object storing the physical 3D grid
+    space = GridSpace object storing the position logic of objects in the 3D grid
+    _bpy_objs = Dictionary that links Blender objects to Object objects via Object.id
+    """
+
+    def __init__(
+            self,
+            frame: GridFrame,
+            space: GridSpace):
+
+        if frame.shape != space.shape:
+            raise ValueError("Shapes of GridFrame and GridSpace object do not align.")
+        
+        self.frame = frame
+        self.space = space
+        self._bpy_objs: dict[int, bpy.types.Object] = {} # key: Object.id, value: Blender object
+        self.fill: float = 0.8 # sizing parameter for imported objects
+
+    # method _spawn = takes on Object object and position tuple and places the corresponding mesh in the scene
+    def _spawn(
+            self,
+            obj: Object,
+            pos: tuple[int, int, int]) -> bpy.types.Object:
+
+        if obj.mesh is None:
+            raise ValueError(f"Object {obj.name!r} has no mesh path.")
+
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=str(obj.mesh))
+        imported = [o for o in bpy.data.objects if o not in before]
+        bpy.context.view_layer.update()          # makes matrix_world valid for the new objects
+
+        corners = [o.matrix_world @ Vector(c)
+                for o in imported if o.type == "MESH"
+                for c in o.bound_box]
+        if not corners:
+            raise ValueError(f"{obj.mesh} contains no meshes")
+        lo = Vector((min(c.x for c in corners), min(c.y for c in corners), min(c.z for c in corners)))
+        hi = Vector((max(c.x for c in corners), max(c.y for c in corners), max(c.z for c in corners)))
+        center = (lo + hi) / 2
+        largest = max(hi - lo)
+
+        top_level = [o for o in imported if o.parent is None]
+        for o in top_level:
+            o.location -= center
+
+        holder = bpy.data.objects.new(f"stim_{obj.id}_{obj.name}", None)
+        bpy.context.scene.collection.objects.link(holder)
+        holder.parent = self.frame.root
+        holder.location = self.frame.get_cell_center(pos)
+        holder.scale = [self.fill * self.frame.cell_size / largest] * 3
+
+        for o in top_level:
+            o.parent = holder
+
+        return holder
+
+    # method build = builds the 3D scene based on its current state:
+    # grid size and shape determined by frame attribute
+    # objects and positions determined by space attribute
+    def build(self) -> None:
+
+        self.clear()
+        self.frame.build()
+
+        for pos, obj in np.ndenumerate(self.space.state):
+            if obj is not None:
+                self._bpy_objs[obj.id] = self._spawn(obj, pos)
+
+        # while WIP save files
+        bpy.ops.wm.save_as_mainfile(filepath=str(Path("scene_test.blend").resolve()))
+
+    # method clear = clears all Blender objects and from self and from self.frame
+    def clear(self) -> None:
+        """Remove all blender objects created by build(). Leaves self.space untouched"""
+
+        for holder in self._bpy_objs.values():
+            try:
+                children = list(holder.children_recursive)
+            except ReferenceError:          # already deleted (e.g. by hand in the UI)
+                continue
+            for child in children:
+                bpy.data.objects.remove(child, do_unlink=True)
+            bpy.data.objects.remove(holder, do_unlink=True)
+        self._bpy_objs.clear()
+
+        self.frame.clear()
+
+        bpy.data.orphans_purge(do_recursive=True)

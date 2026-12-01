@@ -3,12 +3,15 @@ Defines classes needed for the grid as well as useful methods surrounding it.
 """
 
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from collections import Counter
 from pathlib import Path
-from itertools import product
 import numpy as np
+from numpy.typing import ArrayLike
 import bpy
 import bmesh
+
+from entity import Object
 
 @dataclass
 class GridFrame:
@@ -19,7 +22,7 @@ class GridFrame:
     origin: tuple[float, float, float] = (0.0, 0.0, 0.0)
     shape: tuple[int, int, int] = (3, 3, 3)
     cell_size: float = 1.5
-    beam_thickness: float = 0.010
+    beam_thickness: float = 0.10
     wall_thickness: float = 0.025
     root_name: str = "GridFrameRoot"
     walls: list[bpy.types.Object] = field(default_factory=list, init=False)
@@ -128,7 +131,7 @@ class GridFrame:
             target_col.objects.link(beam)
         self.beams = beams
 
-        bpy.ops.wm.save_as_mainfile(filepath=str(Path("grid_test_new.blend").resolve()))
+        # bpy.ops.wm.save_as_mainfile(filepath=str(Path("grid_test_new.blend").resolve()))
 
         return
 
@@ -160,10 +163,17 @@ class GridFrame:
             
         return
 
+    def get_cell_center(
+            self,
+            pos: tuple[int, int, int]) -> tuple[float, float, float]:
+
+        center = np.asarray(self.origin) + (np.asarray(pos) + 0.5) * self.cell_size
+
+        return tuple(float(c) for c in center)
+
 def create_box_mesh(
         name: str,
-        size: tuple[float, float, float]
-) -> bpy.types.Mesh:
+        size: tuple[float, float, float]) -> bpy.types.Mesh:
     """Create a mesh object for a box (e.g. beam or panel) of a given size."""
     sx, sy, sz = size
 
@@ -210,3 +220,134 @@ def ensure_default_camera(
     bpy.context.scene.camera = cam_obj
 
     return cam_obj
+
+class GridSpace:
+    """
+    Represents the slots in the grid in all three dimensions.
+    
+    Attributes:
+        shape = Tuple that specifies the grid shape
+        state = Numpy array filled with Object objects
+        legal = Binary numpy array that specifies where Object objects are allowed
+        _next_id = Integer id being passed onto added objects and iteratively increased
+    """
+
+    def __init__(
+        self,
+        shape: tuple[int, int, int] = (3, 3, 3)):
+
+        self.shape = shape
+        # attribute state should be an array of shape self.shape and each entry should contain an object of type Object 
+        self.state = np.full(self.shape, None, dtype=object) # cells: Object | None
+        # attribute legal = binary array of shape Gridspace.shape that defines where objects are allowed to be
+        self.legal = np.ones(shape=self.shape)
+        # attribute _next_id = integer id being passed onto added objects and iteratively increased
+        self._next_id = 0
+
+    # method count_objects = returns list ob objects and their amount in the grid 
+    def count_objects_by_obj(self) -> Counter:
+        return Counter(obj.name for obj in self.state.flat if obj is not None)
+
+    def count_objects_total(self) -> np.int64:
+        return np.size(self.state[self.state != None].flat)
+    
+    # method get_position = takes Object object and returns its position in the grid
+    def get_position(
+            self,
+            obj: Object) -> tuple[int, int, int]:
+        
+        matches = np.argwhere(self.state == obj)
+        if len(matches) == 0:
+            raise KeyError(f"{obj} is not in the grid")
+        return tuple(int(i) for i in matches[0])
+
+    # method get_object = takes position tuple and returns the corresponding object
+    def get_object(
+            self,
+            pos: tuple[int, int, int]) -> Object:
+
+        if not self.is_legal(pos):
+                raise ValueError(f"Position {pos} is not legal.")
+
+        if self.is_free(pos):
+            raise ValueError(f"Position {pos} is not occupied yet.")
+
+        return self.state[pos]     
+
+    # method set_law_by_array = takes array of legal slots and fills attribute legal accordingly
+    def set_law_by_array(
+            self,
+            law: ArrayLike) -> None:
+
+        law = np.asarray(law, dtype=bool)
+        if law.shape != self.shape:
+            raise ValueError(f"Law has shape {law.shape}, expected {self.shape}.")
+        self.legal = law
+        
+    # method set_law_by_string = takes rule as string and fills attribute legal accordingly
+    def set_law_by_string(
+            self,
+            law: str = "no_free_float") -> None:
+
+        match law:
+            case "no_free_float":
+                self.legal = np.asarray([[[True, True, True], [True, True, True], [True, True, True]],
+                                         [[True, True, True], [True, False, False], [True, False, False]],
+                                         [[True, True, True], [True, False, False], [True, False, False]]])
+            case "no_back_corner":
+                self.legal = np.asarray([[[False, True, True], [True, True, True], [True, True, True]],
+                                         [[False, True, True], [True, True, True], [True, True, True]],
+                                         [[False, True, True], [True, True, True], [True, True, True]],])
+            # to be continued with more laws that make sense
+            case _:
+                raise ValueError(f"Law {law} not recognized.")
+
+    # method is_in_bounds = takes position tuple and returns whether it lies within the grid
+    def is_in_bounds(
+            self,
+            pos: tuple[int, int, int]) -> bool:
+        return len(pos) == len(self.shape) and all(0 <= p < s for p, s in zip(pos, self.shape))
+
+    # method is_legal = takes position tuple and returns whether attribute legal is 1
+    def is_legal(
+            self,
+            pos: tuple[int, int, int]) -> bool:
+
+        if not self.is_in_bounds(pos):
+            raise IndexError(f"Position {pos} is outside grid of shape {self.shape}")
+
+        return bool(self.legal[pos])
+        
+    # method is_free = takes position tuple and returns whether attribute state is empty in that position
+    def is_free(
+            self,
+            pos: tuple[int, int, int]) -> bool:
+
+        if not self.is_in_bounds(pos):
+            raise IndexError(f"Position {pos} is outside grid of shape {self.shape}")    
+
+        return self.state[pos] is None    
+
+    # method add_object = takes object and position tuple. checks if legal and free, then fills into state
+    def add_object(
+            self,
+            obj: Object,
+            pos: tuple[int, int, int]) -> Object:
+        
+        if not self.is_legal(pos):
+                raise ValueError(f"Position {pos} is not legal.")
+
+        if not self.is_free(pos):
+            raise ValueError(f"Position {pos} is already occupied.")
+
+        if not isinstance(obj, Object):
+            raise TypeError(f"Expected Object, got {type(obj).__name__}.")
+
+        new_obj = replace(obj, id=self._next_id)
+        self._next_id += 1
+        self.state[pos] = new_obj
+
+        return new_obj
+
+
+    # method compute_all_relations = returns all existing relations based on current state
