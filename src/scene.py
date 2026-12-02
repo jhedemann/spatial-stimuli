@@ -11,6 +11,7 @@ import bmesh
 
 from grid import GridFrame, GridSpace
 from entity import Object
+from relation import Relation
 
 class Scene:
     """

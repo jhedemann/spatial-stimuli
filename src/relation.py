@@ -4,6 +4,8 @@ Defines the Relation class and useful methods surrounding it.
 
 from pathlib import Path
 from entity import Object
+from scene import Scene
+from grid import GridFrame, GridSpace
 from typing import Literal, get_args
 
 spatial_rels = Literal[
@@ -67,3 +69,34 @@ class Relation:
     def to_sentence(self) -> str:
         return f"The {self.first_obj.name} is {self.rel} the {self.second_obj.name}."
 
+    def to_scene(self) -> Scene:
+
+        scene = Scene(frame=GridFrame(), space=GridSpace())
+
+        # generate random spatial configuration of given relation
+        match self.rel:
+            case "above":
+                self.first_obj.role = "higher"
+                self.second_obj.role = "lower"
+            case "below":
+                self.first_obj.role = "lower"
+                self.second_obj.role = "higher"
+            case "to the left of":
+                self.first_obj.role = "left"
+                self.second_obj.role = "right"
+            case "to the right of":
+                self.first_obj.role = "right"
+                self.second_obj.role = "left"
+            case "in front of":
+                self.first_obj.role = "front"
+                self.second_obj.role = "hind"
+            case "behind":
+                self.first_obj.role = "hind"
+                self.second_obj.role = "front"
+
+        # test if generated positions comply with laws of scene.space
+
+
+        # scene.space.add_object(self.first_obj,)
+        return
+    
