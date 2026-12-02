@@ -283,24 +283,60 @@ class GridSpace:
         if law.shape != self.shape:
             raise ValueError(f"Law has shape {law.shape}, expected {self.shape}.")
         self.legal = law
-        
+
+    def _get_law_from_string(
+            self,
+            law: str) -> ArrayLike[np.bool_]:
+
+        x, y, z = np.indices(self.shape)
+
+        match law:
+            case "no_free_float":
+                return (x == 0) | (y == 0) | (z == 0) 
+            case "no_back_corner":
+                return ~((x == 0) & (y == 0))
+            case "legal_for_above":
+                return z > 0
+            case "legal_for_below":
+                return z < self.shape[2] - 1
+            case "legal_for_left":
+                return y < self.shape[1] - 1
+            case "legal_for_right":
+                return y > 0
+            case "legal_for_front":
+                return x > 0
+            case "legal_for_behind":
+                return x < self.shape[0] - 1
+            case _:
+                raise ValueError(f"Law {law!r} not recognized.")
+
     # method set_law_by_string = takes rule as string and fills attribute legal accordingly
     def set_law_by_string(
             self,
             law: str = "no_free_float") -> None:
 
-        match law:
-            case "no_free_float":
-                self.legal = np.asarray([[[True, True, True], [True, True, True], [True, True, True]],
-                                         [[True, True, True], [True, False, False], [True, False, False]],
-                                         [[True, True, True], [True, False, False], [True, False, False]]])
-            case "no_back_corner":
-                self.legal = np.asarray([[[False, True, True], [True, True, True], [True, True, True]],
-                                         [[False, True, True], [True, True, True], [True, True, True]],
-                                         [[False, True, True], [True, True, True], [True, True, True]],])
-            # to be continued with more laws that make sense
-            case _:
-                raise ValueError(f"Law {law} not recognized.")
+        self.legal = self._get_law_from_string(law)
+
+    def add_law(
+            self,
+            law: ArrayLike | str) -> None:
+
+        if isinstance(law, str):
+            law = self._get_law_from_string(law)
+
+        law = np.asarray(law, dtype=bool)
+        if law.shape != self.shape:
+            raise ValueError(f"Law has shape {law.shape}, expected {self.shape}.")
+
+        self.legal = np.logical_and(self.legal, law)
+
+        conflict = np.argwhere(~law & (self.state != None))
+        if len(conflict):
+            raise ValueError(f"Law conflicts with occupied positions: {conflict.tolist()}")
+
+    def reset_law(self) -> None:
+
+        self.legal = np.ones(self.shape, dtype=bool)
 
     # method is_in_bounds = takes position tuple and returns whether it lies within the grid
     def is_in_bounds(
@@ -327,6 +363,17 @@ class GridSpace:
             raise IndexError(f"Position {pos} is outside grid of shape {self.shape}")    
 
         return self.state[pos] is None    
+
+    def get_rand_pos(
+            self,
+            rng: np.random.Generator) -> tuple[int, int, int]:
+
+        candidates = np.argwhere(self.legal & (self.state == None))
+        if len(candidates) == 0:
+            raise ValueError("No legal free position left in the grid.")
+        row = rng.integers(len(candidates))         
+        return tuple(int(i) for i in candidates[row])
+
 
     # method add_object = takes object and position tuple. checks if legal and free, then fills into state
     def add_object(
