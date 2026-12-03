@@ -116,15 +116,23 @@ class Relation:
                 second_pos = first_pos[1] + 1 # index 1 = dimension y
                 scene.space.add_object(self.second_obj, second_pos) 
             case "in front of":
-                self.first_obj.role = "front"
-                self.second_obj.role = "hind"
+                scene.space.set_law_by_string("no_free_float")
+                scene.space.add_law(law="legal_for_front")
+
+                first_pos = scene.space.get_rand_pos(rng)
+                scene.space.add_object(self.first_obj, first_pos)
+
+                second_pos = first_pos[0] - 1 # index 0 = dimension x
+                scene.space.add_object(self.second_obj, second_pos) 
             case "behind":
-                self.first_obj.role = "hind"
-                self.second_obj.role = "front"
+                scene.space.set_law_by_string("no_free_float")
+                scene.space.add_law(law="legal_for_behind")
 
-        # test if generated positions comply with laws of scene.space
+                first_pos = scene.space.get_rand_pos(rng)
+                scene.space.add_object(self.first_obj, first_pos)
 
+                second_pos = first_pos[0] + 1 # index 0 = dimension x
+                scene.space.add_object(self.second_obj, second_pos) 
 
-        # scene.space.add_object(self.first_obj,)
-        return
+        return scene
     
