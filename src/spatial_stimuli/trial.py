@@ -3,8 +3,9 @@ Defines the Trial class and useful methods surrounding it.
 """
 
 from pathlib import Path
-from relation import Relation
 from typing import Literal, get_args
+
+from .relation import Relation
 
 types = Literal[
     "sentence",

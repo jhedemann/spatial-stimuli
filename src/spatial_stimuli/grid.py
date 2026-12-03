@@ -8,10 +8,11 @@ from collections import Counter
 from pathlib import Path
 import numpy as np
 from numpy.typing import ArrayLike
+
 import bpy
 import bmesh
 
-from entity import Object
+from .entity import Object
 
 @dataclass
 class GridFrame:
@@ -221,6 +222,10 @@ def ensure_default_camera(
 
     return cam_obj
 
+# def ensure_default_light(
+#     name: str = "Light",
+#     location        
+
 class GridSpace:
     """
     Represents the slots in the grid in all three dimensions.
@@ -373,7 +378,6 @@ class GridSpace:
             raise ValueError("No legal free position left in the grid.")
         row = rng.integers(len(candidates))         
         return tuple(int(i) for i in candidates[row])
-
 
     # method add_object = takes object and position tuple. checks if legal and free, then fills into state
     def add_object(

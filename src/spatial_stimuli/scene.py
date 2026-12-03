@@ -9,9 +9,8 @@ import numpy as np
 import bpy
 import bmesh
 
-from grid import GridFrame, GridSpace
-from entity import Object
-from relation import Relation
+from .grid import GridFrame, GridSpace
+from .entity import Object
 
 class Scene:
     """
@@ -88,7 +87,7 @@ class Scene:
                 self._bpy_objs[obj.id] = self._spawn(obj, pos)
 
         # while WIP save files
-        bpy.ops.wm.save_as_mainfile(filepath=str(Path("scene_test.blend").resolve()))
+        # bpy.ops.wm.save_as_mainfile(filepath=str(Path("scene_test.blend").resolve()))
 
     # method clear = clears all Blender objects and from self and from self.frame
     def clear(self) -> None:
@@ -107,3 +106,24 @@ class Scene:
         self.frame.clear()
 
         bpy.data.orphans_purge(do_recursive=True)
+
+    # method render = takes filepath, desired format, and resolution and renders the current state of the scene as a PNG file
+    def render(
+            self,
+            filepath: Path | str,
+            format: str = "PNG",
+            resolution: tuple[int, int] = (1920, 1080)) -> None:
+
+        sc = bpy.context.scene
+
+        if sc.camera is None:
+            raise RuntimeError("No active camera. Call ensure_default_camera() first.")
+
+        sc.render.engine = "CYCLES"
+        sc.render.resolution_x = resolution[0]
+        sc.render.resolution_y = resolution[1]
+        sc.render.resolution_percentage = 100
+        sc.render.image_settings.file_format = format
+        sc.render.filepath = str(Path(filepath).resolve())
+
+        bpy.ops.render.render(write_still=True)
