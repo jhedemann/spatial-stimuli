@@ -4,12 +4,13 @@ Defines the Scene class and useful methods surrounding it.
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from mathutils import Vector
 import numpy as np
 import bpy
 import bmesh
+from mathutils import Vector
 
-from .grid import GridFrame, GridSpace
+
+from .grid import GridFrame, GridSpace, ensure_default_camera, ensure_default_lights, ensure_default_world
 from .entity import Object
 
 class Scene:
@@ -86,6 +87,21 @@ class Scene:
             if obj is not None:
                 self._bpy_objs[obj.id] = self._spawn(obj, pos)
 
+        panels = set()
+        for pos, obj in np.ndenumerate(self.space.state):
+            if obj is not None:
+                for axis in range(3):
+                    cell = list(pos)
+                    cell[axis] = 0
+                    panels.add((axis, tuple(cell)))
+
+        for axis, cell in sorted(panels):
+            self.frame.add_panel(cell, axis)
+
+        ensure_default_camera()
+        ensure_default_lights()
+        ensure_default_world()
+
         # while WIP save files
         # bpy.ops.wm.save_as_mainfile(filepath=str(Path("scene_test.blend").resolve()))
 
@@ -119,7 +135,7 @@ class Scene:
         if sc.camera is None:
             raise RuntimeError("No active camera. Call ensure_default_camera() first.")
 
-        sc.render.engine = "CYCLES"
+        sc.render.engine = "BLENDER_EEVEE"
         sc.render.resolution_x = resolution[0]
         sc.render.resolution_y = resolution[1]
         sc.render.resolution_percentage = 100

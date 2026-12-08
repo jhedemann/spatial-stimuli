@@ -98,7 +98,7 @@ class Relation:
             for p in np.argwhere(space.legal & (space.state == None))
             if space.is_in_bounds(tuple(p + offset))
             and space.legal[tuple(p+offset)]
-            and space.legal[tuple(p+offset)] is None
+            and space.state[tuple(p+offset)] is None
         ]
 
         if not candidates:

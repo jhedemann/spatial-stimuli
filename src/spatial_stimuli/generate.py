@@ -33,12 +33,3 @@ def rand_rel(
         rel=REL_NAMES[rng.integers(len(REL_NAMES))])
 
     
-
-    #         candidates = [
-    #        tuple(int(i) for i in p)
-    #        for p in np.argwhere(space.legal & (space.state == None))
-    #        if space.is_in_bounds(tuple(p + offset))
-    #        and space.legal[tuple(p+offset)]
-    #        and space.legal[tuple(p+offset)] is None
-    #    ]
-

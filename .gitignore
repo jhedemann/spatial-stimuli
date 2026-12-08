@@ -1,4 +1,8 @@
 # assets
 assets/
+renders/
 *.blend
 *.blend1
+__pycache__/
+src/spatial_stimuli/__pycache__/
+*.egg-info/

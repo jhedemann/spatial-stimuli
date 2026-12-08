@@ -7,12 +7,20 @@ from dataclasses import dataclass, field, replace
 from collections import Counter
 from pathlib import Path
 import numpy as np
-from numpy.typing import ArrayLike
+from numpy.typing import ArrayLike, NDArray
 
 import bpy
 import bmesh
 
 from .entity import Object
+
+LIGHTS = {
+    "main-light":   ((10.524, 9.384, 3.979), (1.2872, 0.2469, 2.2259),   650.0, 2.125),
+    "side-light":   ((13.141, 1.510, 1.457), (0.0273, 1.6182, -0.0273),   25.0, 3.051),
+    "edge-light-1": ((0.05, 3.0, 3.0),       (0.0, -np.pi / 2, 0.0),      15.0, 3.0),
+    "edge-light-2": ((3.0, 0.05, 3.0),       (np.pi / 2, 0.0, 0.0),       15.0, 3.0),
+    "edge-light-3": ((3.0, 3.0, 0.05),       (np.pi, 0.0, 0.0),           15.0, 3.0),
+}
 
 @dataclass
 class GridFrame:
@@ -25,7 +33,11 @@ class GridFrame:
     cell_size: float = 1.5
     beam_thickness: float = 0.10
     wall_thickness: float = 0.025
+    panel_thickness: float = 0.05
     root_name: str = "GridFrameRoot"
+    wall_color: tuple[float, float, float, float] = (0.065, 0.065, 0.065, 1.0)
+    beam_color: tuple[float, float, float, float] = (0.117, 0.117, 0.117, 1.0)
+    panel_color: tuple[float, float, float, float] = (0.8, 0.8, 0.8, 1.0)
     walls: list[bpy.types.Object] = field(default_factory=list, init=False)
     beams: list[bpy.types.Object] = field(default_factory=list, init=False)
     root: bpy.types.Object | None = field(default=None, init=False)
@@ -65,7 +77,9 @@ class GridFrame:
         bot_wall.location = (0.0, 0.0, -(bt+wt)/2)
         walls.append(bot_wall)
 
+        wall_mat = get_material("GridWall", self.wall_color)
         for wall in walls:
+            wall.data.materials.append(wall_mat)
             wall.parent = root_obj
             target_col.objects.link(wall)
         self.walls = walls
@@ -126,8 +140,10 @@ class GridFrame:
             this_beam = make_obj_from_mesh(this_mesh)
             this_beam.location = (0.0, hy/2, self.cell_size*i)          
             beams.append(this_beam)
-            
+
+        beam_mat = get_material("GridBeam", self.beam_color)
         for beam in beams:
+            beam.data.materials.append(beam_mat)
             beam.parent = root_obj
             target_col.objects.link(beam)
         self.beams = beams
@@ -136,33 +152,19 @@ class GridFrame:
 
         return
 
-    def clear(self):
-        for obj in self.beams + self.walls:
-            try:
-                if obj is not None:
-                    py.data.objects.remove(obj, do_unlink=True)
-            except ReferenceError:
-                pass
-        self.beams = []
+    def clear(self) -> None:
+        """Remove every grid with this root name, including everything parented to it."""
+        roots = [o for o in bpy.data.objects
+                if o.name == self.root_name or o.name.startswith(f"{self.root_name}.")]
+
+        for root in roots:
+            for child in list(root.children_recursive):
+                bpy.data.objects.remove(child, do_unlink=True)
+            bpy.data.objects.remove(root, do_unlink=True)
+
         self.walls = []
-
-        try:
-            if self.root is not None:
-                bpy.data.objects.remove(self.root, do_unlink=True)
-        except ReferenceError:
-            pass
+        self.beams = []
         self.root = None
-
-        for obj in list(bpy.data.objects):
-            if obj.name == self.root_name or obj.name.startswith(
-                f"{self.root_name}."
-            ):
-                try:
-                    bpy.data.objects.remove(obj, do_unlink=True)
-                except ReferenceError:
-                    pass
-            
-        return
 
     def get_cell_center(
             self,
@@ -171,6 +173,20 @@ class GridFrame:
         center = np.asarray(self.origin) + (np.asarray(pos) + 0.5) * self.cell_size
 
         return tuple(float(c) for c in center)
+
+    def add_panel(self, pos: tuple[int, int, int], axis: int) -> None:
+        """Add a panel at pos, projected along axis (0=x, 1=y, 2=z) onto the plane where axis is 0."""
+        size = [self.cell_size] * 3
+        size[axis] = self.panel_thickness
+
+        location = [(p + 0.5) * self.cell_size for p in pos]
+        location[axis] = 0.0
+
+        panel = make_obj_from_mesh(create_box_mesh(name=f"panel_{'xyz'[axis]}", size=tuple(size)))
+        panel.data.materials.append(get_material("GridPanel", self.panel_color))
+        panel.location = location
+        panel.parent = self.root
+        bpy.context.scene.collection.objects.link(panel)
 
 def create_box_mesh(
         name: str,
@@ -187,6 +203,20 @@ def create_box_mesh(
     box.free()
 
     return mesh
+
+def get_material(
+        name: str,
+        color: tuple[float, float, float, float],
+        roughness: float = 0.5) -> bpy.types.Material:
+    
+    """Get the material with this name, or create it, and set its look."""
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = color    # RGBA, each 0-1
+    bsdf.inputs["Roughness"].default_value = roughness
+
+    return mat
 
 def make_obj_from_mesh(mesh: bpy.types.Mesh) -> bpy.types.Object:
     """Turn a mesh into a Blender object."""
@@ -222,9 +252,34 @@ def ensure_default_camera(
 
     return cam_obj
 
-# def ensure_default_light(
-#     name: str = "Light",
-#     location        
+def ensure_default_lights() -> None:
+    """Sets up the lights determined visually in Blender."""
+
+    # remove Blender's default light
+    default = bpy.data.objects.get("Light")
+    if default is not None:
+        bpy.data.objects.remove(default, do_unlink=True)
+
+    for name, (location, rotation, energy, size) in LIGHTS.items():
+        obj = bpy.data.objects.get(name)
+        if obj is None:
+            obj = bpy.data.objects.new(name, bpy.data.lights.new(name, type="AREA"))
+            bpy.context.scene.collection.objects.link(obj)
+
+        obj.location = location
+        obj.rotation_euler = rotation
+        obj.data.energy = energy
+        obj.data.shape = "SQUARE"
+        obj.data.size = size
+
+def ensure_default_world(
+        strength: float = 1.0,
+        color: tuple[float, float, float, float] = (0.0802, 0.0802, 0.0802, 1.0)) -> None:
+    """Sets the background light."""
+
+    bg = bpy.context.scene.world.node_tree.nodes["Background"]
+    bg.inputs["Strength"].default_value = strength
+    bg.inputs["Color"].default_value = color     
 
 class GridSpace:
     """
@@ -291,7 +346,7 @@ class GridSpace:
 
     def _get_law_from_string(
             self,
-            law: str) -> ArrayLike[np.bool_]:
+            law: str) -> NDArray[np.bool_]:
 
         x, y, z = np.indices(self.shape)
 
@@ -399,6 +454,5 @@ class GridSpace:
         self.state[pos] = new_obj
 
         return new_obj
-
 
     # method compute_all_relations = returns all existing relations based on current state
