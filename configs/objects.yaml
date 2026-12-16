@@ -1,32 +1,92 @@
 objects:
   - name: apple
     cat: fruit
-    mesh: assets/meshes/apple.glb
+    # mesh: assets/meshes/apple.glb
+    mesh: assets/newmeshes/green-apple.glb
 
-  - name: strawberry
-    cat: fruit
-    mesh: assets/meshes/strawberry.glb
-
-  - name: eggplant
-    cat: fruit
-    mesh: assets/meshes/eggplant.glb
+  # - name: eggplant
+  #   cat: fruit
+  #   mesh: assets/meshes/eggplant.glb
 
   - name: banana
     cat: fruit
-    mesh: assets/meshes/banana.glb
+    # mesh: assets/meshes/banana.glb
+    mesh: assets/newmeshes/ripe-yellow-banana.glb
 
-  - name: bottle
-    cat: container
-    mesh: assets/meshes/bottle.glb
+  - name: orange
+    cat: fruit
+    mesh: assets/newmeshes/navel-orange.glb
+
+  - name: strawberry
+    cat: fruit
+    # mesh: assets/meshes/strawberry.glb
+    mesh: assets/newmeshes/red-strawberry.glb
+
+  - name: pineapple
+    cat: fruit
+    mesh: assets/newmeshes/ripe-pineapple.glb
+
+  - name: lemon
+    cat: fruit
+    mesh: assets/newmeshes/lemon.glb
+
+  - name: apricot
+    cat: fruit
+    mesh: assets/newmeshes/fresh-apricot.glb
+
+  # - name: bottle
+  #   cat: container
+  #   mesh: assets/meshes/bottle.glb
+
+  # - name: mug
+  #   cat: container
+  #   mesh: assets/meshes/mug.glb
 
   - name: hat
     cat: clothing
-    mesh: assets/meshes/hat.glb
+    # mesh: assets/meshes/hat.glb
+    mesh: assets/newmeshes/gray-felt-fedora-hat.glb
 
-  - name: mug
-    cat: container
-    mesh: assets/meshes/mug.glb
+  - name: glove
+    cat: clothing
+    mesh: assets/newmeshes/winter-ski-glove.glb
 
-  - name: wrench
+  - name: scarf
+    cat: clothing
+    mesh: assets/newmeshes/red-knit-wool-scarf.glb
+
+  - name: sock
+    cat: clothing
+    mesh: assets/newmeshes/sock.glb
+
+  - name: belt
+    cat: clothing
+    mesh: assets/newmeshes/brown-leather-belt.glb
+
+  - name: beanie
+    cat: clothing
+    mesh: assets/newmeshes/knit-wool-beanie.glb
+
+  - name: hammer
     cat: tool
-    mesh: assets/meshes/wrench.glb
+    mesh: assets/newmeshes/ball-peen-hammer.glb
+
+  - name: saw
+    cat: tool
+    mesh: assets/newmeshes/hand-saw.glb
+
+  - name: screwdriver
+    cat: tool
+    mesh: assets/newmeshes/cartoon-screwdriver.glb
+
+  - name: brush
+    cat: tool
+    mesh: assets/newmeshes/paint-brush.glb
+
+  - name: trowel
+    cat: tool
+    mesh: assets/newmeshes/garden-trowel.glb
+
+  - name: magnifying glass
+    cat: tool
+    mesh: assets/newmeshes/low-poly-magnifying-glass-transparent.glb
