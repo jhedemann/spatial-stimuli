@@ -3,6 +3,8 @@ objects:
     cat: fruit
     # mesh: assets/meshes/apple.glb
     mesh: assets/newmeshes/green-apple.glb
+    french: pomme
+    gender: f
 
   # - name: eggplant
   #   cat: fruit
@@ -12,27 +14,39 @@ objects:
     cat: fruit
     # mesh: assets/meshes/banana.glb
     mesh: assets/newmeshes/ripe-yellow-banana.glb
+    french: banane
+    gender: f
 
   - name: orange
     cat: fruit
     mesh: assets/newmeshes/navel-orange.glb
+    french: orange
+    gender: f
 
   - name: strawberry
     cat: fruit
     # mesh: assets/meshes/strawberry.glb
     mesh: assets/newmeshes/red-strawberry.glb
+    french: fraise
+    gender: f
 
   - name: pineapple
     cat: fruit
     mesh: assets/newmeshes/ripe-pineapple.glb
+    french: ananas
+    gender: m
 
   - name: lemon
     cat: fruit
     mesh: assets/newmeshes/lemon.glb
+    french: citron
+    gender: m
 
   - name: apricot
     cat: fruit
-    mesh: assets/newmeshes/fresh-apricot.glb
+    mesh: assets/newmeshes/fresh-apricot-oranger.glb
+    french: abricot
+    gender: m
 
   # - name: bottle
   #   cat: container
@@ -45,48 +59,72 @@ objects:
   - name: hat
     cat: clothing
     # mesh: assets/meshes/hat.glb
-    mesh: assets/newmeshes/gray-felt-fedora-hat.glb
+    mesh: assets/newmeshes/brown-cowboy-hat.glb
+    french: chapeau
+    gender: m
 
   - name: glove
     cat: clothing
     mesh: assets/newmeshes/winter-ski-glove.glb
+    french: gant
+    gender: m
 
   - name: scarf
     cat: clothing
     mesh: assets/newmeshes/red-knit-wool-scarf.glb
+    french: écharpe
+    gender: f
 
   - name: sock
     cat: clothing
     mesh: assets/newmeshes/sock.glb
+    french: chaussette
+    gender: f
 
   - name: belt
     cat: clothing
     mesh: assets/newmeshes/brown-leather-belt.glb
+    french: ceinture
+    gender: f
 
   - name: beanie
     cat: clothing
     mesh: assets/newmeshes/knit-wool-beanie.glb
+    french: bonnet
+    gender: m
 
   - name: hammer
     cat: tool
     mesh: assets/newmeshes/ball-peen-hammer.glb
+    french: marteau
+    gender: m
 
   - name: saw
     cat: tool
     mesh: assets/newmeshes/hand-saw.glb
+    french: scie
+    gender: f
 
   - name: screwdriver
     cat: tool
     mesh: assets/newmeshes/cartoon-screwdriver.glb
+    french: tournevis
+    gender: m
 
   - name: brush
     cat: tool
     mesh: assets/newmeshes/paint-brush.glb
+    french: pinceau
+    gender: m
 
   - name: trowel
     cat: tool
     mesh: assets/newmeshes/garden-trowel.glb
+    french: truelle
+    gender: f
 
   - name: magnifying glass
     cat: tool
     mesh: assets/newmeshes/low-poly-magnifying-glass-transparent.glb
+    french: loupe
+    gender: f

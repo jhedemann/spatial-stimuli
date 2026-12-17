@@ -35,6 +35,8 @@ class Scene:
         self.space = space
         self._bpy_objs: dict[int, bpy.types.Object] = {} # key: Object.id, value: Blender object
         self.fill: float = 0.8 # sizing parameter for imported objects
+        self.fill = 0.7 # target size as volume-equivalent cube
+        self.max_fill = 0.85 # longest side may at most fill this much of the cell
 
     # method _spawn = takes on Object object and position tuple and places the corresponding mesh in the scene
     def _spawn(
@@ -58,7 +60,9 @@ class Scene:
         lo = Vector((min(c.x for c in corners), min(c.y for c in corners), min(c.z for c in corners)))
         hi = Vector((max(c.x for c in corners), max(c.y for c in corners), max(c.z for c in corners)))
         center = (lo + hi) / 2
-        largest = max(hi - lo)
+        ext = hi - lo
+        largest = max(ext)
+        size = (ext.x * ext.y * ext.z) ** (1 / 3)   # volume-equivalent cube side
 
         top_level = [o for o in imported if o.parent is None]
         for o in top_level:
@@ -68,7 +72,10 @@ class Scene:
         bpy.context.scene.collection.objects.link(holder)
         holder.parent = self.frame.root
         holder.location = self.frame.get_cell_center(pos)
-        holder.scale = [self.fill * self.frame.cell_size / largest] * 3
+        target = self.fill * self.frame.cell_size
+        s = target / size
+        s = min(s, self.max_fill * self.frame.cell_size / largest)
+        holder.scale = [s] * 3
 
         for o in top_level:
             o.parent = holder
@@ -143,3 +150,12 @@ class Scene:
         sc.render.filepath = str(Path(filepath).resolve())
 
         bpy.ops.render.render(write_still=True)
+
+    def save(
+            self,
+            filepath: Path | str) -> None:
+
+        if isinstance(filepath, Path):
+            bpy.ops.wm.save_as_mainfile(filepath=str(filepath.resolve()))
+        else:
+            bpy.ops.wm.save_as_mainfile(filepath=filepath)

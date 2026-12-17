@@ -8,3 +8,4 @@ src/spatial_stimuli/__pycache__/
 *.egg-info/
 .DS_Store
 .vscode/
+saves/
