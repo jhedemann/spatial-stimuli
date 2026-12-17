@@ -23,6 +23,8 @@ class Object:
 
     name: str
     cat: str
+    french: str
+    gender: str
 
     mesh: Path | None = None
     role: str = ""

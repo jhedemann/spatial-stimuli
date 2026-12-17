@@ -17,19 +17,19 @@ from spatial_stimuli.grid import GridFrame
 #   assemble relation from objects
 #   
 
-num_trials = 20
+num_trials = 50
 
 date = datetime.datetime.now()
 
 
-rng = np.random.default_rng(2002)
+rng = np.random.default_rng(19122026)
 objs = load_all_objs("configs/objects.yaml")
 objs = {name: obj for name, obj in objs.items() if obj.mesh and Path(obj.mesh).exists()}
 
 
 for i in range(num_trials):
     rel = rand_rel(objs, rng)
-    rel.to_sentence()
+    print(rel.to_sentence(lang="fr"))
 
     my_scene = rel.to_scene(rng)
     my_scene.build()

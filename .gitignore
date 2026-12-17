@@ -9,3 +9,4 @@ src/spatial_stimuli/__pycache__/
 .DS_Store
 .vscode/
 saves/
+pdfs/

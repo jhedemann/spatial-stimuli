@@ -34,6 +34,19 @@ OFFSETS: dict[str, tuple[int, int, int]] = {
 
 assert set(OFFSETS) == ALLOWED_RELS, "OFFSETS and SPATIAL_RELS must list the same relations"
 
+REL_FR: dict[SPATIAL_RELS, tuple[str, bool]] = {
+    "above":           ("au-dessus", True),
+    "below":           ("en dessous", True),
+    "to the left of":  ("à gauche", True),
+    "to the right of": ("à droite", True),
+    "in front of":     ("devant", False),
+    "behind":          ("derrière", False),
+}
+
+assert set(REL_FR) == ALLOWED_RELS, "REL_FR and SPATIAL_RELS must list the same relations"
+
+VOWELS = tuple("aeiouyhàâéèêëîïôûù")
+
 class Relation:
     """
     Represents a spatial relation between two objects.
@@ -81,8 +94,21 @@ class Relation:
                 self.first_obj.role = "hind"
                 self.second_obj.role = "front"
 
-    def to_sentence(self) -> str:
-        return f"The {self.first_obj.name} is {self.rel} the {self.second_obj.name}."
+    def to_sentence(
+            self,
+            lang: str = "fr") -> str:
+
+        if lang == "fr":
+            a, b = self.first_obj, self.second_obj
+            phrase, with_de = REL_FR[self.rel]
+            first = article_fr(a.french, a.gender) + a.french
+            second = article_fr(b.french, b.gender, with_de) + b.french
+            sentence = f"{first[0].upper()}{first[1:]} est {phrase} {second}."
+            return sentence.replace("' ", "'") # no space after l'
+        elif lang=="en":
+            return f"The {self.first_obj.name} is {self.rel} the {self.second_obj.name}."
+        else:
+            raise ValueError(f"Language {lang!r} not recognized. Use 'en' or 'fr'.")
 
     def to_space(
             self,
@@ -119,3 +145,15 @@ class Relation:
 
         frame = frame or GridFrame()
         return Scene(frame=frame, space=self.to_space(rng, shape=frame.shape))
+
+
+def article_fr(noun: str, gender: str, with_de: bool = False) -> str:
+    if noun.startswith(VOWELS):
+        art = "l'"
+    else:
+        art = "le " if gender == "m" else "la "
+    if with_de:
+        if art == "le ":
+            return "du "
+        return "de " + art            # de la / de l'
+    return art
